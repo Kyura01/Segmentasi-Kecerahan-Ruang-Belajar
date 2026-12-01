@@ -1,0 +1,4 @@
+# Skrip dan konfigurasi server harus LF agar bisa dijalankan di Linux
+*.sh text eol=lf
+*.service text eol=lf
+*.template text eol=lf
