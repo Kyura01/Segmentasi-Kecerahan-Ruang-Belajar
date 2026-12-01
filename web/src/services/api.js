@@ -1,19 +1,11 @@
 /**
  * Satu-satunya pintu ke "AI".
  *
- * Saat ini MOCK: fitur histogram dihitung di browser dari kotak tengah citra
- * (setara fixed_box di notebook), lalu kelas ditentukan dengan ambang sederhana.
+ * Default: memanggil backend FastAPI (backend/app.py) di VITE_API_URL
+ * (default http://localhost:8000) yang memuat model_a_pencahayaan.joblib.
  *
- * Nanti ganti isi classifyImage() dengan pemanggilan backend Python yang memuat
- * model_a_pencahayaan.joblib, contoh:
- *
- *   const form = new FormData();
- *   form.append('file', file);
- *   const res = await fetch(`${API_URL}/predict`, { method: 'POST', body: form });
- *   if (!res.ok) throw new Error(await res.text());
- *   return res.json();
- *
- * Selama backend mengembalikan bentuk ClassificationResult di bawah, UI tidak perlu diubah.
+ * VITE_USE_MOCK=true -> mode demo tanpa backend: fitur dihitung di browser dari
+ * kotak tengah (setara fixed_box) dan kelas ditentukan dengan ambang sederhana.
  *
  * @typedef {Object} ClassificationResult
  * @property {'kurang'|'cukup'|'berlebih'} label
@@ -25,6 +17,8 @@
  */
 
 export const CLASSES = ['kurang', 'cukup', 'berlebih'];
+export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png'];
 
 export function isAcceptedImage(file) {
@@ -69,7 +63,7 @@ function extractFeatures(img, maxDim = 400) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(img, 0, 0, W, H);
 
-  const roi = { x: 0.25, y: 0.25, w: 0.5, h: 0.5 };
+  const roi = { x: 0.325, y: 0.325, w: 0.35, h: 0.35 }; // fixed_box(ratio=0.35)
   const x0 = Math.round(roi.x * W);
   const y0 = Math.round(roi.y * H);
   const bw = Math.max(1, Math.round(roi.w * W));
@@ -139,6 +133,40 @@ export async function classifyImage(file) {
   if (!isAcceptedImage(file)) {
     throw new Error('Format tidak didukung (hanya JPG/PNG)');
   }
+  return USE_MOCK ? classifyMock(file) : classifyRemote(file);
+}
+
+async function classifyRemote(file) {
+  const form = new FormData();
+  form.append('file', file);
+  let res;
+  try {
+    res = await fetch(`${API_URL}/predict`, { method: 'POST', body: form });
+  } catch {
+    throw new Error(`Backend tidak dapat dihubungi (${API_URL}). Pastikan server berjalan.`);
+  }
+  if (!res.ok) {
+    let msg = `Server error ${res.status}`;
+    try {
+      const body = await res.json();
+      if (body?.detail) msg = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail);
+    } catch {
+      /* body bukan JSON */
+    }
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+/** Cek backend hidup; dipakai halaman Beranda. */
+export async function checkHealth() {
+  if (USE_MOCK) return { status: 'mock' };
+  const res = await fetch(`${API_URL}/health`);
+  if (!res.ok) throw new Error(`Server error ${res.status}`);
+  return res.json();
+}
+
+async function classifyMock(file) {
   const t0 = performance.now();
   const img = await loadImage(file);
   const { roi, features } = extractFeatures(img);

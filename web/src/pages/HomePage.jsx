@@ -1,5 +1,45 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LABEL_INFO, LabelBadge } from '../components/common.jsx';
+import { API_URL, checkHealth } from '../services/api.js';
+
+function BackendStatus() {
+  const [state, setState] = useState({ status: 'checking' });
+
+  useEffect(() => {
+    let alive = true;
+    checkHealth()
+      .then((h) => alive && setState(h))
+      .catch(() => alive && setState({ status: 'down' }));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (state.status === 'checking') {
+    return <div className="banner banner-info">Memeriksa backend…</div>;
+  }
+  if (state.status === 'mock') {
+    return (
+      <div className="banner banner-warning">
+        Mode demo (VITE_USE_MOCK): hasil dihitung pengganti sementara di browser, bukan model asli.
+      </div>
+    );
+  }
+  if (state.status === 'down') {
+    return (
+      <div className="banner banner-error">
+        Backend tidak dapat dihubungi di {API_URL}. Jalankan server di folder backend/ (lihat
+        README).
+      </div>
+    );
+  }
+  return (
+    <div className="banner banner-success">
+      Backend terhubung · model {state.model} · Decision Tree dilatih dari {state.trained_on} citra
+    </div>
+  );
+}
 
 const STEPS = [
   ['Linearisasi sRGB', 'Nilai piksel dikembalikan ke skala linear agar sebanding dengan lux.'],
@@ -21,10 +61,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div className="banner banner-info">
-        Mode demo: hasil saat ini dihitung oleh pengganti sementara di browser, belum model
-        Decision Tree asli.
-      </div>
+      <BackendStatus />
 
       <section className="home-grid">
         <Link to="/upload" className="action-card">

@@ -105,6 +105,19 @@ export function ResultDetail({ item, onClose }) {
                   <dt>Waktu proses</dt>
                   <dd>{r.duration_ms} ms</dd>
                 </dl>
+                {r.probabilities && (
+                  <>
+                    <h4>Probabilitas kelas</h4>
+                    <dl className="kv">
+                      {['kurang', 'cukup', 'berlebih'].map((k) => (
+                        <div key={k} className="kv-row">
+                          <dt>{LABEL_INFO[k].text}</dt>
+                          <dd>{((r.probabilities[k] ?? 0) * 100).toFixed(1)}%</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </>
+                )}
                 <h4>Fitur histogram (ROI, linear)</h4>
                 <dl className="kv">
                   {Object.entries(r.features).map(([k, v]) => (

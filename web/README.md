@@ -22,26 +22,13 @@ src/
   pages/FolderPage.jsx       # pilih folder, tabel + checkbox, proses terpilih/semua, coba ulang
 ```
 
-## Menyambungkan model asli
+## Backend
 
-`classifyImage(file)` di `src/services/api.js` saat ini menghitung 8 fitur histogram di browser
-pada kotak tengah (setara `fixed_box`) dan memberi label dengan ambang sederhana.
+Web memanggil backend FastAPI di folder `../backend` (lihat README di sana). Jalankan backend
+dulu, lalu web. Alamat diatur lewat `VITE_API_URL` (default `http://localhost:8000`). Salin
+`.env.example` ke `.env` jika perlu mengubahnya.
 
-Untuk memakai `model_a_pencahayaan.joblib`, buat endpoint Python (mis. FastAPI) `POST /predict`
-yang menerima `file` (multipart) dan mengembalikan JSON:
+Tanpa backend, set `VITE_USE_MOCK=true` untuk mode demo: fitur dihitung di browser pada kotak
+tengah, dan label diberikan dengan ambang sederhana, bukan model asli.
 
-```json
-{
-  "label": "cukup",
-  "confidence": 0.87,
-  "roi": { "x": 0.31, "y": 0.22, "w": 0.35, "h": 0.40 },
-  "roi_source": "otsu",
-  "features": { "mean": 0.31, "median": 0.30, "std": 0.04, "p5": 0.24,
-                "p95": 0.38, "entropy": 3.1, "prop_dark": 0.02, "prop_bright": 0.0 },
-  "duration_ms": 140
-}
-```
-
-`roi` relatif terhadap ukuran citra (box piksel dari `segment_otsu` dibagi lebar/tinggi citra
-setelah `read_image`). Lalu ganti isi `classifyImage` dengan `fetch` (contoh ada di komentar file).
-UI tidak perlu diubah.
+Status koneksi backend terlihat di halaman Beranda.

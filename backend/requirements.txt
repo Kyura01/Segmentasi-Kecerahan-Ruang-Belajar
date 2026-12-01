@@ -1,0 +1,8 @@
+fastapi>=0.115
+uvicorn[standard]>=0.32
+python-multipart>=0.0.12
+numpy>=2.0
+opencv-python-headless>=4.10
+# Harus sama dengan versi saat model dilatih (lihat _sklearn_version di .joblib)
+scikit-learn==1.6.1
+joblib>=1.4
