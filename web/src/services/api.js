@@ -175,6 +175,9 @@ async function classifyMock(file) {
   return {
     label,
     confidence,
+    // koefisien sama dengan model_lux.joblib (lux = 1005.1 * mean + 82.1)
+    lux_estimate: Math.max(0, Math.round(1005.1 * features.mean + 82.1)),
+    lux_mae: 83,
     roi,
     roi_source: 'fixed',
     features,
