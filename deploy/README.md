@@ -81,6 +81,18 @@ sudo HTTPS_PORT=8443 bash /opt/cek-cahaya/deploy/setup.sh nama.duckdns.org https
 - API menjadi `https://nama.duckdns.org:8443`. Isi `VITE_API_URL` dengan alamat ini di Vercel, lalu **Redeploy**.
 - Jaringan yang memblokir port selain 80/443 (sebagian jaringan kampus/kantor) tidak bisa mengakses API ini.
 
+**Firewall penyedia VPS memblokir port baru dan tidak bisa diubah: pakai Tailscale Funnel.** Tidak butuh port masuk,
+Nginx, certbot, maupun domain. Jalankan setelah `setup.sh` sukses sampai tahap 6 (backend lokal OK):
+
+```bash
+sudo bash /opt/cek-cahaya/deploy/setup-funnel.sh https://<app>.vercel.app klasifikasicahaya
+```
+
+- Buka dua link yang muncul di terminal: login Tailscale, lalu **Enable Funnel**.
+- API menjadi `https://klasifikasicahaya.<tailnet>.ts.net` (port 443, aman untuk jaringan kampus).
+- Isi `VITE_API_URL` dengan alamat itu di Vercel, lalu **Redeploy**.
+- DNS host dan Docker tidak diubah (`--accept-dns=false`). Funnel tetap aktif setelah VPS reboot.
+
 Untuk domain lain, cek siapa pemilik port 80/443:
 
 ```bash
