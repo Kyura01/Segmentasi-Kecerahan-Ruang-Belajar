@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useProcessingQueue } from '../hooks/useProcessingQueue.js';
+import { useSessionQueue } from '../state/SessionProvider.jsx';
 import { isAcceptedImage } from '../services/api.js';
 import {
   LabelBadge,
@@ -12,7 +12,7 @@ import {
 import ResultDetail from '../components/ResultDetail.jsx';
 
 export default function UploadPage() {
-  const { items, summary, addFiles, process, remove, clear } = useProcessingQueue();
+  const { items, summary, hydrated, addFiles, process, remove, clear } = useSessionQueue('upload');
   const [dragging, setDragging] = useState(false);
   const [rejected, setRejected] = useState([]);
   const [detailId, setDetailId] = useState(null);
@@ -84,6 +84,8 @@ export default function UploadPage() {
           </button>
         </div>
       )}
+
+      {!hydrated && <p className="muted">Memuat sesi…</p>}
 
       {items.length > 0 && (
         <>

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { useProcessingQueue } from '../hooks/useProcessingQueue.js';
+import { useSessionQueue } from '../state/SessionProvider.jsx';
 import { isAcceptedImage } from '../services/api.js';
 import {
   LabelBadge,
@@ -20,9 +20,10 @@ const FILTERS = [
 ];
 
 export default function FolderPage() {
-  const { items, summary, addFiles, process, clear } = useProcessingQueue();
-  const [folderName, setFolderName] = useState('');
-  const [skipped, setSkipped] = useState(0);
+  const { items, summary, hydrated, meta, setMeta, addFiles, process, clear } =
+    useSessionQueue('folder');
+  const folderName = meta?.folderName ?? '';
+  const skipped = meta?.skipped ?? 0;
   const [selected, setSelected] = useState(new Set());
   const [filter, setFilter] = useState('all');
   const [detailId, setDetailId] = useState(null);
@@ -38,8 +39,10 @@ export default function FolderPage() {
     clear();
     setSelected(new Set());
     setFilter('all');
-    setFolderName(all[0].webkitRelativePath.split('/')[0] || 'folder');
-    setSkipped(all.length - images.length);
+    setMeta({
+      folderName: all[0].webkitRelativePath.split('/')[0] || 'folder',
+      skipped: all.length - images.length,
+    });
     addFiles(images, (f) => f.webkitRelativePath || f.name);
     setBanner(
       images.length
@@ -155,7 +158,11 @@ export default function FolderPage() {
         </div>
       )}
 
-      {!folderName ? (
+      {!hydrated ? (
+        <div className="empty">
+          <p className="muted">Memuat sesi…</p>
+        </div>
+      ) : !folderName ? (
         <div className="empty">
           <div className="empty-title">Belum ada folder dipilih</div>
           <p className="muted">Klik "Pilih Folder" untuk memindai foto dari komputer Anda.</p>
