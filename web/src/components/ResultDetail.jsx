@@ -79,6 +79,8 @@ export default function ResultDetail({ items, activeId, onSelect, onClose }) {
   if (!item) return null;
   const r = item.result;
   const info = r ? CLASS_INFO[r.label] : null;
+  // resolusi asli disimpan saat ditambahkan; pratinjau setelah refresh adalah salinan yang diperkecil
+  const shownDims = item.width ? { w: item.width, h: item.height } : dims;
   const hasLux = r && r.lux_estimate != null;
   const consistent = r ? luxConsistent(r.label, r.lux_estimate) : true;
 
@@ -158,7 +160,7 @@ export default function ResultDetail({ items, activeId, onSelect, onClose }) {
             </h2>
             <div className="detail-meta">
               {formatSize(item.size)}
-              {dims && ` · ${dims.w} × ${dims.h} px`}
+              {shownDims && ` · ${shownDims.w} × ${shownDims.h} px`}
               {item.path !== item.name && ` · ${item.path}`}
             </div>
 
