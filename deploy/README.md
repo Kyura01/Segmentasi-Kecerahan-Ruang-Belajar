@@ -1,0 +1,109 @@
+# Deploy: Web di Vercel, Backend di VPS
+
+```
+Browser ──HTTPS──> https://<app>.vercel.app      (web React, folder web/)
+   └──────HTTPS──> https://api.<domain-anda>     (Nginx di VPS)
+                          └──> 127.0.0.1:8077    (uvicorn, service systemd "cek-cahaya")
+```
+
+Satu repo GitHub untuk keduanya. Vercel memakai folder `web/`, sedangkan VPS memakai `backend/` dan file model `*.joblib`.
+
+## Yang perlu disiapkan
+
+| | Contoh |
+|---|---|
+| Subdomain untuk API | `api.domainanda.com`. Tanpa domain, bisa pakai subdomain gratis DuckDNS. |
+| Nama proyek Vercel | `cek-cahaya`, sehingga URL web menjadi `https://cek-cahaya.vercel.app` |
+| Email (opsional) | untuk notifikasi sertifikat Let's Encrypt |
+
+Backend **wajib HTTPS**. Halaman Vercel (https) tidak boleh memanggil API `http://IP:port`, karena browser memblokirnya sebagai *mixed content*.
+
+## Langkah 1: Push repo
+
+Di komputer lokal:
+
+```bash
+git push origin main
+```
+
+Jika repo GitHub **private**, VPS butuh akses (deploy key atau token) untuk `git clone`.
+
+## Langkah 2: Arahkan DNS
+
+Di pengelola domain, buat **A record**:
+
+| Type | Name | Value |
+|---|---|---|
+| A | `api` | `<IP VPS>` |
+
+Cek dari komputer mana pun dengan `nslookup api.domainanda.com`. Hasilnya harus berupa IP VPS. Propagasi bisa butuh
+beberapa menit hingga beberapa jam.
+
+## Langkah 3: Siapkan VPS
+
+Login sebagai root, lalu:
+
+```bash
+apt update && apt upgrade -y
+reboot
+```
+
+Setelah login lagi:
+
+```bash
+git clone https://github.com/Kyura01/Segmentasi-Kecerahan-Ruang-Belajar /opt/cek-cahaya
+sudo bash /opt/cek-cahaya/deploy/setup.sh api.domainanda.com https://cek-cahaya.vercel.app emailanda@contoh.com
+```
+
+Skrip berjalan 8 tahap dan berhenti dengan pesan jelas jika ada masalah. Akhirnya harus menampilkan
+`HTTPS OK: https://api.domainanda.com/health`.
+
+- **Port 8077 sudah dipakai aplikasi lain?** Jalankan ulang dengan port lain:
+  `PORT=8090 sudo -E bash /opt/cek-cahaya/deploy/setup.sh ...`
+- **Muncul peringatan DNS?** A record belum aktif. Tunggu, lalu jalankan ulang perintah yang sama. Skrip aman diulang.
+- Nginx yang sudah ada untuk aplikasi lain tidak diubah, karena skrip hanya menambah file `sites-available/cek-cahaya`.
+
+Cek dari browser: `https://api.domainanda.com/health` harus menampilkan `"status":"ok"`.
+
+## Langkah 4: Deploy web di Vercel
+
+1. vercel.com → **Add New → Project** → import repo `Segmentasi-Kecerahan-Ruang-Belajar`.
+2. **Project Name**: sama dengan yang dipakai di Langkah 3 (mis. `cek-cahaya`).
+3. **Root Directory**: `web`. Framework terdeteksi otomatis sebagai **Vite**.
+4. **Environment Variables**: `VITE_API_URL` = `https://api.domainanda.com`
+5. **Deploy**.
+
+`VITE_API_URL` ditanam saat build. Jika nilainya diubah, lakukan **Redeploy** di Vercel.
+
+## Langkah 5: Uji
+
+Buka `https://cek-cahaya.vercel.app`, unggah satu foto, lalu proses. Jika gagal, buka DevTools browser (F12) → Console:
+
+| Pesan | Penyebab | Perbaikan |
+|---|---|---|
+| `blocked by CORS policy` | URL web tidak cocok dengan `CORS_ORIGINS` | ubah `/etc/cek-cahaya.env`, lalu `systemctl restart cek-cahaya` |
+| `Mixed Content` | `VITE_API_URL` masih `http://` | isi dengan `https://`, lalu redeploy Vercel |
+| `Backend tidak dapat dihubungi` | service mati atau DNS salah | `systemctl status cek-cahaya`, `journalctl -u cek-cahaya -n 50` |
+| `413` | foto > 20 MB | perbesar `MAX_UPLOAD_MB` di env dan `client_max_body_size` di Nginx |
+
+Jika domain Vercel diganti (mis. domain sendiri), ubah `CORS_ORIGINS` di `/etc/cek-cahaya.env` (bisa beberapa,
+dipisah koma), lalu jalankan `systemctl restart cek-cahaya`.
+
+## Update setelah ada perubahan kode
+
+- **Web**: cukup `git push`, Vercel build ulang otomatis.
+- **Backend**: di VPS jalankan
+
+  ```bash
+  sudo bash /opt/cek-cahaya/deploy/update.sh
+  ```
+
+## Perintah berguna di VPS
+
+```bash
+systemctl status cek-cahaya          # status
+journalctl -u cek-cahaya -f          # log langsung
+systemctl restart cek-cahaya         # restart
+cat /etc/cek-cahaya.env              # konfigurasi
+certbot renew --dry-run              # uji perpanjangan sertifikat (otomatis tiap 60-90 hari)
+```
