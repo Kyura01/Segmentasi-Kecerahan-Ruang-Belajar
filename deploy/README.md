@@ -67,7 +67,21 @@ Cek dari browser: `https://api.domainanda.com/health` harus menampilkan `"status
 
 ### Port 80 sudah dipakai
 
-Jika skrip berhenti dengan pesan Nginx gagal dinyalakan, cek siapa pemilik port 80/443:
+**Domain DuckDNS: pakai mode port terpisah.** Port 80/443 milik aplikasi lain tidak disentuh sama sekali:
+
+```bash
+sudo HTTPS_PORT=8443 bash /opt/cek-cahaya/deploy/setup.sh nama.duckdns.org https://<app>.vercel.app
+```
+
+- Skrip meminta **token DuckDNS** (dari halaman duckdns.org). Tempel di VPS; input tidak ditampilkan dan disimpan di
+  `/etc/cek-cahaya/duckdns.token` (hanya root). Token dicek dulu sebelum meminta sertifikat.
+- Sertifikat diambil lewat DNS (DNS-01), jadi tidak butuh port 80, dan diperpanjang otomatis oleh `certbot.timer`.
+- Nginx hanya listen di 8443. Situs bawaan Nginx (port 80) dinonaktifkan agar tidak bentrok dengan Docker.
+- Buka port **8443/TCP** di firewall penyedia VPS (mis. hPanel Hostinger → VPS → Firewall), jika firewall itu aktif.
+- API menjadi `https://nama.duckdns.org:8443`. Isi `VITE_API_URL` dengan alamat ini di Vercel, lalu **Redeploy**.
+- Jaringan yang memblokir port selain 80/443 (sebagian jaringan kampus/kantor) tidak bisa mengakses API ini.
+
+Untuk domain lain, cek siapa pemilik port 80/443:
 
 ```bash
 ss -ltnp '( sport = :80 or sport = :443 )'
