@@ -65,6 +65,20 @@ Skrip berjalan 8 tahap dan berhenti dengan pesan jelas jika ada masalah. Akhirny
 
 Cek dari browser: `https://api.domainanda.com/health` harus menampilkan `"status":"ok"`.
 
+### Port 80 sudah dipakai
+
+Jika skrip berhenti dengan pesan Nginx gagal dinyalakan, cek siapa pemilik port 80/443:
+
+```bash
+ss -ltnp '( sport = :80 or sport = :443 )'
+```
+
+- **apache2 / caddy / nginx lain**: tambahkan virtual host untuk domain ini di web server tersebut, yang meneruskan
+  ke `http://127.0.0.1:8077`. Jangan matikan web server itu jika dipakai aplikasi lain.
+- **docker-proxy** (mis. Traefik/Nginx Proxy Manager di Docker): tambahkan proxy host di sana ke `http://<IP host>:8077`,
+  dan pastikan backend bisa dijangkau dari kontainer (ubah `--host 127.0.0.1` jika perlu).
+- **Tidak ada proses**: jalankan `systemctl restart nginx`, lalu periksa `journalctl -u nginx -n 30`.
+
 ## Langkah 4: Deploy web di Vercel
 
 1. vercel.com → **Add New → Project** → import repo `Segmentasi-Kecerahan-Ruang-Belajar`.

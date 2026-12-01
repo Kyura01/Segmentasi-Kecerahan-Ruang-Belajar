@@ -84,7 +84,14 @@ sed -e "s/__DOMAIN__/$DOMAIN/g" -e "s/__PORT__/$PORT/g" "$APP_DIR/deploy/nginx.c
   > "/etc/nginx/sites-available/$SERVICE"
 ln -sf "/etc/nginx/sites-available/$SERVICE" "/etc/nginx/sites-enabled/$SERVICE"
 nginx -t
-systemctl reload nginx
+if systemctl is-active --quiet nginx; then
+  systemctl reload nginx
+elif ! systemctl enable --now nginx; then
+  warn "Nginx gagal dinyalakan. Proses yang memakai port 80/443:"
+  ss -ltnp '( sport = :80 or sport = :443 )' || true
+  journalctl -u nginx -n 15 --no-pager || true
+  die "Port 80/443 kemungkinan dipakai web server lain. Lihat deploy/README.md bagian 'Port 80 sudah dipakai'."
+fi
 if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then
   ufw allow 'Nginx Full' >/dev/null && echo "ufw: Nginx Full diizinkan"
 fi
