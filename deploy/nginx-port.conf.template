@@ -1,0 +1,30 @@
+# Mode port terpisah (port 80/443 dipakai aplikasi lain).
+# Dipasang oleh deploy/setup.sh ke /etc/nginx/sites-available/cek-cahaya.
+# __DOMAIN__, __HTTPS_PORT__, __PORT__ diganti otomatis. Sertifikat dari certbot (DNS-01 DuckDNS).
+server {
+    listen __HTTPS_PORT__ ssl;
+    listen [::]:__HTTPS_PORT__ ssl;
+    server_name __DOMAIN__;
+
+    ssl_certificate     /etc/letsencrypt/live/cek-cahaya/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/cek-cahaya/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:CekCahaya:10m;
+    ssl_session_timeout 1d;
+
+    # akses http:// ke port https -> alihkan ke https://
+    error_page 497 =301 https://$host:$server_port$request_uri;
+
+    # foto ponsel bisa beberapa MB; backend membatasi 20 MB
+    client_max_body_size 25m;
+
+    location / {
+        proxy_pass http://127.0.0.1:__PORT__;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 60s;
+    }
+}
