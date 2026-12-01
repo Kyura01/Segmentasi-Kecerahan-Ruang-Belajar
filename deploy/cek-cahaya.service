@@ -1,0 +1,22 @@
+[Unit]
+Description=Cek Cahaya API (FastAPI + model pencahayaan)
+After=network.target
+
+[Service]
+Type=simple
+User=cekcahaya
+Group=cekcahaya
+WorkingDirectory=/opt/cek-cahaya/backend
+EnvironmentFile=/etc/cek-cahaya.env
+ExecStart=/opt/cek-cahaya/backend/.venv/bin/uvicorn app:app --host 127.0.0.1 --port ${PORT} --workers 2 --proxy-headers
+Restart=always
+RestartSec=3
+
+# Pengerasan dasar
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
