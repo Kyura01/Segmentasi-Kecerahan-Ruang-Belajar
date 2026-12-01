@@ -39,6 +39,8 @@ app = FastAPI(title='Klasifikasi Pencahayaan Ruang Belajar')
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in CORS_ORIGINS if o.strip()],
+    # opsional, mis. https://nama-app(-[a-z0-9-]+)?\.vercel\.app untuk URL preview Vercel
+    allow_origin_regex=os.getenv('CORS_ORIGIN_REGEX') or None,
     allow_methods=['GET', 'POST'],
     allow_headers=['*'],
 )
