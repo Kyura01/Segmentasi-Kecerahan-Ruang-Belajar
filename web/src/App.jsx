@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import HomePage from './pages/HomePage.jsx';
 import UploadPage from './pages/UploadPage.jsx';
 import FolderPage from './pages/FolderPage.jsx';
@@ -11,21 +11,22 @@ const NAV = [
 
 export default function App() {
   return (
-    <div className="layout">
-      <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-dot" />
-          Cek Pencahayaan
-        </div>
-        <nav>
+    <div className="app">
+      <header className="topbar">
+        <Link to="/" className="brand">
+          Cek <em>Cahaya</em>
+        </Link>
+        <nav className="topnav">
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className="nav-link">
               {n.label}
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar-foot">Tubes PCD · Kelompok Hmmmmm</div>
-      </aside>
+        <Link to="/upload" className="btn btn-primary btn-sm topbar-cta">
+          Cek cahaya
+        </Link>
+      </header>
       <main className="content">
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -33,6 +34,7 @@ export default function App() {
           <Route path="/folder" element={<FolderPage />} />
         </Routes>
       </main>
+      <footer className="footer">Tugas Besar PCD · Kelompok Hmmmmm · RA</footer>
     </div>
   );
 }
