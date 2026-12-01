@@ -3,12 +3,13 @@ import { useProcessingQueue } from '../hooks/useProcessingQueue.js';
 import { isAcceptedImage } from '../services/api.js';
 import {
   LabelBadge,
-  ResultDetail,
+  LuxValue,
   StatCard,
   StatusBadge,
   downloadCsv,
   formatSize,
 } from '../components/common.jsx';
+import ResultDetail from '../components/ResultDetail.jsx';
 
 const FILTERS = [
   { key: 'all', label: 'Semua' },
@@ -95,7 +96,7 @@ export default function FolderPage() {
   });
   const eligibleIds = items.filter(canProcess).map((i) => i.id);
   const failedIds = items.filter((i) => i.status === 'failed').map((i) => i.id);
-  const detailItem = items.find((i) => i.id === detailId);
+  const doneItems = items.filter((i) => i.status === 'done');
 
   const labelCounts = items.reduce((acc, it) => {
     if (it.result) acc[it.result.label] = (acc[it.result.label] || 0) + 1;
@@ -106,7 +107,10 @@ export default function FolderPage() {
     <>
       <header className="page-head">
         <div>
-          <h1>Proses Folder</h1>
+          <p className="eyebrow">Proses folder</p>
+          <h1 className="display-sm">
+            Banyak foto, <em>sekali jalan</em>
+          </h1>
           <p className="muted">
             Pilih satu folder berisi foto. Semua JPG/PNG di dalamnya (termasuk subfolder) dipindai,
             lalu bisa diproses sekaligus.
@@ -236,7 +240,7 @@ export default function FolderPage() {
                   <th className="col-num">Ukuran</th>
                   <th>Status</th>
                   <th>Hasil</th>
-                  <th className="col-num">Mean</th>
+                  <th className="col-num">Estimasi lux</th>
                   <th className="col-act">Aksi</th>
                 </tr>
               </thead>
@@ -273,7 +277,9 @@ export default function FolderPage() {
                       <StatusBadge status={it.status} />
                     </td>
                     <td>{it.result ? <LabelBadge label={it.result.label} /> : '-'}</td>
-                    <td className="col-num">{it.result ? it.result.features.mean.toFixed(3) : '-'}</td>
+                    <td className="col-num">
+                      <LuxValue result={it.result} />
+                    </td>
                     <td className="col-act">
                       {canProcess(it) && (
                         <button className="btn btn-sm" onClick={() => run([it.id], it.name)}>
@@ -294,7 +300,12 @@ export default function FolderPage() {
         </>
       )}
 
-      <ResultDetail item={detailItem} onClose={() => setDetailId(null)} />
+      <ResultDetail
+        items={doneItems}
+        activeId={detailId}
+        onSelect={setDetailId}
+        onClose={() => setDetailId(null)}
+      />
     </>
   );
 }

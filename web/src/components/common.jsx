@@ -1,8 +1,4 @@
-export const LABEL_INFO = {
-  kurang: { text: 'Kurang', range: '< 250 lux', cls: 'label-kurang' },
-  cukup: { text: 'Cukup', range: '250–500 lux', cls: 'label-cukup' },
-  berlebih: { text: 'Berlebih', range: '> 500 lux', cls: 'label-berlebih' },
-};
+import { CLASS_INFO, formatLux } from '../content/lux.js';
 
 const STATUS_INFO = {
   ready: { text: 'Siap', cls: 'st-ready' },
@@ -12,10 +8,15 @@ const STATUS_INFO = {
   failed: { text: 'Gagal', cls: 'st-failed' },
 };
 
-export function LabelBadge({ label }) {
-  const info = LABEL_INFO[label];
-  if (!info) return <span className="muted">-</span>;
-  return <span className={`badge ${info.cls}`}>{info.text}</span>;
+export function LabelBadge({ label, size }) {
+  const info = CLASS_INFO[label];
+  if (!info) return <span className="muted">–</span>;
+  return (
+    <span className={`badge label-${label} ${size === 'lg' ? 'badge-lg' : ''}`}>
+      <span className="badge-dot" />
+      {info.text}
+    </span>
+  );
 }
 
 export function StatusBadge({ status }) {
@@ -26,6 +27,11 @@ export function StatusBadge({ status }) {
       {info.text}
     </span>
   );
+}
+
+export function LuxValue({ result, className = '' }) {
+  if (!result || result.lux_estimate == null) return <span className="muted">–</span>;
+  return <span className={`lux-inline ${className}`}>≈ {formatLux(result.lux_estimate)} lux</span>;
 }
 
 export function StatCard({ label, value, tone }) {
@@ -45,11 +51,11 @@ export function formatSize(bytes) {
 }
 
 /** Citra dengan kotak ROI digambar di atasnya (koordinat relatif 0..1). */
-export function RoiImage({ src, roi, alt }) {
+export function RoiImage({ src, roi, alt, showRoi = true, onLoad }) {
   return (
     <div className="roi-wrap">
-      <img src={src} alt={alt} />
-      {roi && (
+      <img src={src} alt={alt} onLoad={onLoad} />
+      {roi && showRoi && (
         <div
           className="roi-box"
           style={{
@@ -58,84 +64,10 @@ export function RoiImage({ src, roi, alt }) {
             width: `${roi.w * 100}%`,
             height: `${roi.h * 100}%`,
           }}
-        />
+        >
+          <span className="roi-tag">ROI kertas</span>
+        </div>
       )}
-    </div>
-  );
-}
-
-const FEATURE_LABELS = {
-  mean: 'Mean',
-  median: 'Median',
-  std: 'Std',
-  p5: 'Persentil 5',
-  p95: 'Persentil 95',
-  entropy: 'Entropy',
-  prop_dark: 'Proporsi gelap',
-  prop_bright: 'Proporsi terang',
-};
-
-/** Panel detail hasil satu item. */
-export function ResultDetail({ item, onClose }) {
-  if (!item) return null;
-  const r = item.result;
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <h3 title={item.path}>{item.name}</h3>
-          <button className="btn btn-ghost" onClick={onClose}>
-            Tutup
-          </button>
-        </div>
-        <div className="detail-grid">
-          <RoiImage src={item.previewUrl} roi={r?.roi} alt={item.name} />
-          <div>
-            {r ? (
-              <>
-                <div className="detail-label">
-                  <LabelBadge label={r.label} />
-                  <span className="muted">{LABEL_INFO[r.label]?.range}</span>
-                </div>
-                <dl className="kv">
-                  <dt>Keyakinan</dt>
-                  <dd>{(r.confidence * 100).toFixed(0)}%</dd>
-                  <dt>Sumber ROI</dt>
-                  <dd>{r.roi_source}</dd>
-                  <dt>Waktu proses</dt>
-                  <dd>{r.duration_ms} ms</dd>
-                </dl>
-                {r.probabilities && (
-                  <>
-                    <h4>Probabilitas kelas</h4>
-                    <dl className="kv">
-                      {['kurang', 'cukup', 'berlebih'].map((k) => (
-                        <div key={k} className="kv-row">
-                          <dt>{LABEL_INFO[k].text}</dt>
-                          <dd>{((r.probabilities[k] ?? 0) * 100).toFixed(1)}%</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </>
-                )}
-                <h4>Fitur histogram (ROI, linear)</h4>
-                <dl className="kv">
-                  {Object.entries(r.features).map(([k, v]) => (
-                    <div key={k} className="kv-row">
-                      <dt>{FEATURE_LABELS[k] ?? k}</dt>
-                      <dd>{v.toFixed(4)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </>
-            ) : item.error ? (
-              <p className="error-text">{item.error}</p>
-            ) : (
-              <p className="muted">Belum diproses.</p>
-            )}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -143,7 +75,7 @@ export function ResultDetail({ item, onClose }) {
 /** Unduh hasil sebagai CSV. */
 export function downloadCsv(items, filename = 'hasil_pencahayaan.csv') {
   const keys = ['mean', 'median', 'std', 'p5', 'p95', 'entropy', 'prop_dark', 'prop_bright'];
-  const header = ['filename', 'status', 'label', 'confidence', 'roi_source', ...keys, 'error'];
+  const header = ['filename', 'status', 'label', 'lux_estimate', 'confidence', 'roi_source', ...keys, 'error'];
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const rows = items.map((it) => {
     const r = it.result;
@@ -151,6 +83,7 @@ export function downloadCsv(items, filename = 'hasil_pencahayaan.csv') {
       it.path,
       it.status,
       r?.label,
+      r?.lux_estimate,
       r ? r.confidence.toFixed(3) : '',
       r?.roi_source,
       ...keys.map((k) => (r ? r.features[k].toFixed(6) : '')),

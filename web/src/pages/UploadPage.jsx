@@ -3,12 +3,13 @@ import { useProcessingQueue } from '../hooks/useProcessingQueue.js';
 import { isAcceptedImage } from '../services/api.js';
 import {
   LabelBadge,
-  ResultDetail,
+  LuxValue,
   RoiImage,
   StatusBadge,
   downloadCsv,
   formatSize,
 } from '../components/common.jsx';
+import ResultDetail from '../components/ResultDetail.jsx';
 
 export default function UploadPage() {
   const { items, summary, addFiles, process, remove, clear } = useProcessingQueue();
@@ -31,16 +32,18 @@ export default function UploadPage() {
   }
 
   const readyIds = items.filter((i) => i.status === 'ready' || i.status === 'failed').map((i) => i.id);
-  const detailItem = items.find((i) => i.id === detailId);
+  const doneItems = items.filter((i) => i.status === 'done');
 
   return (
     <>
       <header className="page-head">
         <div>
-          <h1>Proses Upload</h1>
+          <p className="eyebrow">Proses upload</p>
+          <h1 className="display-sm">
+            Cek <em>foto meja</em> belajarmu
+          </h1>
           <p className="muted">
-            Unggah foto meja belajar (JPG/PNG) dengan kertas putih sebagai acuan, lalu proses untuk
-            mengetahui kecukupan pencahayaan.
+            Unggah foto meja belajar (JPG/PNG) dengan selembar kertas putih di atasnya sebagai acuan.
           </p>
         </div>
       </header>
@@ -113,7 +116,12 @@ export default function UploadPage() {
           <div className="card-grid">
             {items.map((it) => (
               <div key={it.id} className="result-card">
-                <button className="thumb" onClick={() => setDetailId(it.id)} title="Lihat detail">
+                <button
+                  className="thumb"
+                  onClick={() => it.status === 'done' && setDetailId(it.id)}
+                  disabled={it.status !== 'done'}
+                  title={it.status === 'done' ? 'Lihat detail' : it.name}
+                >
                   <RoiImage src={it.previewUrl} roi={it.result?.roi} alt={it.name} />
                 </button>
                 <div className="result-body">
@@ -127,11 +135,7 @@ export default function UploadPage() {
                     ) : (
                       <StatusBadge status={it.status} />
                     )}
-                    {it.status === 'done' && (
-                      <span className="muted small">
-                        {(it.result.confidence * 100).toFixed(0)}%
-                      </span>
-                    )}
+                    {it.status === 'done' && <LuxValue result={it.result} />}
                   </div>
                   {it.error && <div className="error-text small">{it.error}</div>}
                   <div className="result-actions">
@@ -158,7 +162,12 @@ export default function UploadPage() {
         </>
       )}
 
-      <ResultDetail item={detailItem} onClose={() => setDetailId(null)} />
+      <ResultDetail
+        items={doneItems}
+        activeId={detailId}
+        onSelect={setDetailId}
+        onClose={() => setDetailId(null)}
+      />
     </>
   );
 }
