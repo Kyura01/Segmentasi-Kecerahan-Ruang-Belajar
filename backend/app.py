@@ -31,6 +31,10 @@ CONFIG = payload.get('config', {'linearize': True, 'use_otsu': True})
 if FEATURE_NAMES != pipeline.FEATURE_NAMES:
     raise RuntimeError(f'Fitur model {FEATURE_NAMES} != fitur pipeline {pipeline.FEATURE_NAMES}')
 
+# Model estimasi lux (opsional; buat dengan train_lux.py)
+LUX_MODEL_PATH = Path(os.getenv('LUX_MODEL_PATH', BASE_DIR.parent / 'model_lux.joblib'))
+lux_payload = joblib.load(LUX_MODEL_PATH) if LUX_MODEL_PATH.exists() else None
+
 app = FastAPI(title='Klasifikasi Pencahayaan Ruang Belajar')
 app.add_middleware(
     CORSMiddleware,
@@ -60,7 +64,14 @@ def classify(img_bgr: np.ndarray) -> dict:
     proba = model.predict_proba(X)[0]
     idx = int(np.argmax(proba))
     H, W = img_bgr.shape[:2]
+    lux_estimate = lux_mae = None
+    if lux_payload is not None:
+        Xl = np.array([[feats[k] for k in lux_payload['feature_names']]], dtype=np.float64)
+        lux_estimate = int(round(max(0.0, float(lux_payload['model'].predict(Xl)[0]))))
+        lux_mae = int(round(lux_payload['cv_mae']))
     return {
+        'lux_estimate': lux_estimate,
+        'lux_mae': lux_mae,
         'label': str(model.classes_[idx]),
         'confidence': float(proba[idx]),
         'probabilities': {str(c): float(p) for c, p in zip(model.classes_, proba)},
@@ -80,6 +91,7 @@ def health():
         'feature_names': FEATURE_NAMES,
         'config': CONFIG,
         'trained_on': payload.get('trained_on'),
+        'lux_model': lux_payload is not None,
     }
 
 

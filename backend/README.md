@@ -40,6 +40,19 @@ Contoh respons `/predict`:
 `roi` relatif (0..1) terhadap ukuran citra. `roi_source` = `otsu` (kertas terdeteksi) atau
 `fixed` (fallback kotak tengah 35%).
 
+## Estimasi lux
+
+`/predict` juga mengembalikan `lux_estimate` dan `lux_mae` dari `../model_lux.joblib`, yaitu regresi linear
+`lux = a·mean + b` pada fitur `mean` ROI. Model ini dibuat ulang dengan:
+
+```powershell
+.venv\Scripts\python train_lux.py
+```
+
+Skrip mencetak MAE cross-validation (5-fold × 5, saat ini ±83 lux). Nilai inilah yang ditampilkan
+UI sebagai "±". Jika file model tidak ada, kedua field bernilai `null` dan UI menyembunyikan angka lux.
+Estimasi ini adalah fitur tambahan aplikasi dan tidak termasuk evaluasi di notebook.
+
 ## Alur per citra
 
 1. Decode lalu resize sisi terpanjang ke maksimal 800 px (setara `read_image`).
